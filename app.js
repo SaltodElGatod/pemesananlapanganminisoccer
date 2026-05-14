@@ -34,6 +34,7 @@ function render(){
   const route = location.hash.replace(/^#/,"") || "/login";
   if(route === "/login") return loginPage();
   if(route === "/register") return registerPage();
+  if(route === "/forgot") return forgotPasswordPage();
   if(route === "/dashboard") return requireUser() && dashboardPage();
   if(route === "/checkout") return requireUser() && checkoutPage();
   if(route === "/history") return requireUser() && historyPage();
@@ -44,19 +45,21 @@ function render(){
 
 function authShell(mode){
   const isRegister = mode === "register";
+  const isForgot = mode === "forgot";
   $("#app").innerHTML = `
     <main class="auth-page"><section class="auth-card">
-      <div class="auth-left"><h1>FootballZone</h1><p>${isRegister ? "Gabung bersama komunitas pecinta bola dan booking lapangan favoritmu dengan suasana cozy modern." : "Login dan nikmati vibes stadion malam yang cozy dan modern."}</p></div>
+      <div class="auth-left"><h1>FootballZone</h1><p>${isRegister ? "Gabung bersama komunitas pecinta bola dan booking lapangan favoritmu dengan suasana cozy modern." : isForgot ? "Atur ulang password akunmu, lalu lanjut booking lapangan favorit." : "Login dan nikmati vibes stadion malam yang cozy dan modern."}</p></div>
       <div class="auth-right">
         <img class="football" src="https://cdn-icons-png.flaticon.com/512/53/53283.png" alt="">
-        <h2>${isRegister ? "Daftar Akun" : "Login Akun"}</h2>
+        <h2>${isRegister ? "Daftar Akun" : isForgot ? "Lupa Password" : "Login Akun"}</h2>
         <form id="authForm">
           ${isRegister ? '<div class="input-box"><label>Nama Lengkap</label><input name="nama" required></div>' : ""}
           <div class="input-box"><label>Email</label><input type="email" name="email" required></div>
-          <div class="input-box"><label>Password</label><input type="password" name="password" required></div>
-          <button class="btn btn-primary full">${isRegister ? "Daftar Sekarang" : "Masuk Sekarang"}</button>
+          <div class="input-box"><label>${isForgot ? "Password Baru" : "Password"}</label><input type="password" name="password" minlength="6" required></div>
+          ${isForgot ? '<div class="input-box"><label>Konfirmasi Password Baru</label><input type="password" name="confirmPassword" minlength="6" required></div>' : ""}
+          <button class="btn btn-primary full">${isRegister ? "Daftar Sekarang" : isForgot ? "Reset Password" : "Masuk Sekarang"}</button>
         </form>
-        ${isRegister ? '<div class="bottom">Sudah punya akun? <a href="#/login">Login</a></div>' : '<div class="link"><a href="#/login" onclick="alert(\'Demo statis: gunakan register ulang atau user@futsal.id / 123456\')">Lupa Password?</a></div><div class="bottom">Belum punya akun? <a href="#/register">Daftar</a></div>'}
+        ${isRegister ? '<div class="bottom">Sudah punya akun? <a href="#/login">Login</a></div>' : isForgot ? '<div class="bottom">Ingat password? <a href="#/login">Login</a></div>' : '<div class="link"><a href="#/forgot">Lupa Password?</a></div><div class="bottom">Belum punya akun? <a href="#/register">Daftar</a></div>'}
       </div>
     </section></main>
     <div class="modal" id="adminModal"><div class="modal-box"><div class="modal-title">Login Admin</div><form id="adminForm"><div class="input-box"><label>Email Admin</label><input type="email" name="email" required></div><div class="input-box"><label>Password Admin</label><input type="password" name="password" required></div><div class="modal-actions"><button type="button" class="btn btn-ghost" data-close>Batal</button><button class="btn btn-primary">Masuk Admin</button></div></form></div></div>`;
@@ -97,6 +100,22 @@ function registerPage(){
     users.push({ id: crypto.randomUUID(), nama:data.nama, email:data.email, password:data.password, saldo:0, photo:"man1.png" });
     store.users = users;
     alert("Registrasi berhasil");
+    go("/login");
+  });
+}
+function forgotPasswordPage(){
+  authShell("forgot");
+  $("#authForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(e.target));
+    if(data.password !== data.confirmPassword) return alert("Konfirmasi password tidak sama");
+    const users = store.users;
+    const email = data.email.trim().toLowerCase();
+    const index = users.findIndex(u => u.email.toLowerCase() === email);
+    if(index === -1) return alert("Email tidak terdaftar");
+    users[index] = { ...users[index], password:data.password };
+    store.users = users;
+    alert("Password berhasil direset. Silakan login dengan password baru.");
     go("/login");
   });
 }
